@@ -1,206 +1,129 @@
-![This is an image](./assets/heading.svg)
+![primitive-parser](./assets/heading.svg)
 
-<p align="center">⭐ Master your input data like a pro! ⭐</p>
+[![npm version](https://img.shields.io/npm/v/primitive-parser?color=green&label=version)](https://www.npmjs.com/package/primitive-parser)
+[![license](https://img.shields.io/github/license/horatiuvlad/primitive-parser)](./LICENSE)
+[![coverage](https://img.shields.io/codecov/c/github/horatiuvlad/primitive-parser)](https://app.codecov.io/gh/horatiuvlad/primitive-parser)
 
-<p align="center">
-  ✔️ Node.js & browser ✔️ Only 1kb! ✔️ Fully typed ✔️ No dependencies  
-</p>
+**Check that an unknown value is a string, boolean, integer, float or plain object, and get it back with the right TypeScript type.** You can also turn strings into numbers or booleans. Each function returns the value when it matches and `undefined` when it does not, so it never throws.
 
-<p align="center">
-  <img src="https://img.shields.io/bundlephobia/min/primitive-parser" />
-  <img src="https://img.shields.io/github/license/horatiuvlad/primitive-parser" />
-  <img src="https://img.shields.io/npm/v/primitive-parser?color=green&label=version" />
-</p>
+It has no dependencies, ships typed, and works in Node.js and in browsers (CommonJS, ES module and UMD builds). The UMD build is 1.5 kB minified and 0.55 kB gzipped (measured on version 1.1.2).
 
-<p align="center">
-  <img src="https://github.com/horatiuvlad/primitive-parser/actions/workflows/test.yml/badge.svg" />
-  <img src="https://github.com/horatiuvlad/primitive-parser/actions/workflows/publish.yml/badge.svg" />
-  <img src="https://img.shields.io/codecov/c/github/horatiuvlad/primitive-parser" />
-</p>
+## Who it is for
 
-<br />
+Use it when you receive untyped data (route parameters, query strings, form fields, `JSON.parse` results, event payloads) and want to narrow it to a primitive in one call.
 
-**Simple helper library which allows you to ensure the integrity and type safety of your app's input data.**
+It is not a schema validator. It does not check the shape of an object, arrays, dates or nested values. If you need those, use a schema library such as [Zod](https://zod.dev).
 
-It works by exposing a number of functions which check wether an unknown value is either a `string`, `boolean`, `float`, `integer` or `object`. You can also turn `string`s into `number`s or `boolean`s.
+## Status
 
-## :rocket: Getting started
+This is a small library from 2022. The last release is 1.1.2 (7 June 2022) and the last commit is from the same month. Nothing in it depends on other packages, so it keeps working, but it is not under active development, and its build tooling (Jest 28, TypeScript 4.7, CI on Node 14 and 16) is from that year. The tests do pass on Node 22.
 
-### npm
+## Install
 
-    $ npm i primitive-parser
+You need Node.js and either yarn or npm. The compiled code uses `Number.isInteger` and `Number.isFinite`, so it needs a browser or runtime that has them (no Internet Explorer).
 
-### yarn
+```sh
+yarn add primitive-parser
+```
 
-    $ yarn add primitive-parser
+With npm, add `--ignore-scripts`:
 
-## :bulb: Examples
+```sh
+npm install --ignore-scripts primitive-parser
+```
 
-### 🕵 Make sure nasty user inputs do not reach your app.
+Without that flag, npm 10 fails with `sh: 1: husky: not found` and exit code 127. The published package still runs `husky install` as a `postinstall` script, and `husky` is a development tool that your project does not have. Yarn 1 installs it without complaint.
+
+## Try it
+
+This runs against the published package:
+
+```js
+const { getPositiveIntegerFromString, getBooleanFromString } = require('primitive-parser')
+
+console.log(getPositiveIntegerFromString('42')) // 42
+console.log(getPositiveIntegerFromString('-1')) // undefined
+console.log(getBooleanFromString('TRUE')) // true
+console.log(getBooleanFromString('yes')) // undefined
+```
+
+## Examples
+
+### Keep bad route parameters out of your handlers
+
+Route parameters are always strings, so use the `FromString` variant:
 
 ```ts
-// ...
-
 import express from 'express'
-import { getPositiveInteger } from 'primitive-parser'
+import { getPositiveIntegerFromString } from 'primitive-parser'
 
-// ...
+const app = express()
 
-app.get('/:user/:id', function (req, res) {
-  const id = getPositiveInteger(req.params.id)
-  if (!id) {
-    return res.status(400)
+app.get('/users/:id', (req, res) => {
+  const id = getPositiveIntegerFromString(req.params.id)
+  if (id === undefined) {
+    return res.sendStatus(400)
   }
 
-  // At this point, "id" is infered as "number".
-  showUser(req, res, id)
+  // From here on, `id` is typed as `number`.
+  res.json({ id })
 })
-
-// ...
 ```
 
-### 🧛 Unsure about external events? No more.
+### Read a field from an event you do not control
 
-```tsx
+`getObject` returns the value typed as `object`, so you cannot read a property from it directly. Cast it to the shape you expect, then check the field:
+
+```ts
 import { getObject, getString } from 'primitive-parser'
-import { useState } from 'react'
-import SketchyInput from 'unknown-source'
 
-const SafeInput = () => {
-  const [value, setValue] = useState<string>('')
-
-  const onValueChange = (sketchyEvent: any) => {
-    const safeValue = getString(getObject(sketchyEvent)?.value)
-
-    // Important over "!safeValue" since the latter returns "false" on valid empty strings.
-    if (safeValue !== undefined) {
-      // "safeValue" is inferred as "string" inside this block scope.
-      setValue(safeValue)
-    } else {
-      // Error handling
-    }
-  }
-
-  return <SketchyInput onValueChange={onValueChange} value={value} />
+const readValue = (event: unknown): string | undefined => {
+  const payload = getObject(event) as { value?: unknown } | undefined
+  return getString(payload?.value)
 }
+
+readValue({ value: 'hello' }) // "hello"
+readValue({ value: 42 }) // undefined
+readValue(null) // undefined
 ```
 
-## :beer: Full helper list
+Compare with `!== undefined` rather than checking for truthiness: an empty string is a valid string, and `!''` is `true`.
 
-Check out the [tests file](./test/index.test.ts) for a full behavioural overview.
+## Functions
 
-## String
+Every function takes `value: unknown` and returns the type shown, or `undefined`. The `FromString` variants accept only strings and reject the already-converted type, so `getIntegerFromString(1234)` is `undefined`. The [test file](./test/index.test.ts) lists every case.
 
-```ts
-const getString = (value: unknown): string | undefined
+| Function | Returns the value when | Examples |
+| --- | --- | --- |
+| `getString` | it is a string | `'foo'` gives `'foo'`; `1` gives `undefined` |
+| `getBoolean` | it is `true` or `false` | `true` gives `true`; `'true'` gives `undefined` |
+| `getBooleanFromString` | it is the string `'true'` or `'false'`, in any letter case | `'TRUE'` gives `true`; `true` gives `undefined` |
+| `getFloat` | it is a finite number (not `NaN`, not `Infinity`) | `12.34` gives `12.34`; `'12.34'` gives `undefined` |
+| `getFloatFromString` | it is a string that starts with a number | `'12.34'` gives `12.34`; `12.34` gives `undefined` |
+| `getInteger` | it is a finite number with no fraction | `1234` gives `1234`; `12.34` gives `undefined` |
+| `getIntegerFromString` | it is a string that starts with a whole number | `'1234'` gives `1234`; `'12.34'` gives `undefined` |
+| `getPositiveInteger` | it is an integer greater than zero | `1` gives `1`; `0` and `-1` give `undefined` |
+| `getPositiveIntegerFromString` | it is a string that starts with a whole number greater than zero | `'1'` gives `1`; `'-1'` and `'0'` give `undefined` |
+| `getObject` | it is a non-null object that is not an array | `{ foo: 'bar' }` gives the same object; `[]` and `null` give `undefined` |
+
+### Limits to know about
+
+- The `FromString` number functions read the start of the string, as `parseFloat` does, so trailing text is ignored: `getIntegerFromString('12abc')` is `12` and `getFloatFromString('12.34abc')` is `12.34`. If you need the whole string to be a number, check it yourself first.
+- `getObject` accepts any non-array object, including `Date`, `Map` and class instances, and returns it unchanged. It does not look inside.
+- Negative integers are valid for `getInteger` and `getIntegerFromString` (`-5` and `'-3'` pass).
+
+## Contributing
+
+The repository uses [Yarn 1](https://classic.yarnpkg.com), [Conventional Commits](https://www.conventionalcommits.org) (checked by commitlint) and Husky hooks:
+
+```sh
+yarn install --frozen-lockfile
+yarn test      # Jest
+yarn build     # writes dist/cjs, dist/esm, dist/umd and dist/types
 ```
 
-```ts
-getString('foo') // "foo"
-getObject({ foo: 'bar' }) // undefined
-```
+Report bugs and questions in the [issue tracker](https://github.com/horatiuvlad/primitive-parser/issues).
 
-## Boolean
+## License
 
-```ts
-const getBoolean = (value: unknown): boolean | undefined
-```
-
-```ts
-getBoolean('true') // undefined
-getBoolean(true) // true
-```
-
-## Boolean from String
-
-```ts
-const getBooleanFromString = (value: unknown): boolean | undefined
-```
-
-```ts
-getBoolean('true') // true
-getBoolean(true) // undefined
-```
-
-## Float
-
-```ts
-const getFloat = (value: unknown): number | undefined
-```
-
-```ts
-getFloat('12.34') // undefined
-getFloat(12.34) // 12.34
-```
-
-## Float from String
-
-```ts
-const getFloatFromString = (value: unknown): number | undefined
-```
-
-```ts
-getFloat('12.34') // 12.34
-getFloat(Infinity) // undefined
-getFloat(12.34) // undefined
-```
-
-## Integer
-
-```ts
-const getInteger = (value: unknown): number | undefined
-```
-
-```ts
-getInteger('1234') // undefined
-getInteger(12.34) // undefined
-getFloat(1234) // 1234
-```
-
-## Integer from string
-
-```ts
-const getIntegerFromString = (value: unknown): number | undefined
-```
-
-```ts
-getIntegerFromString('1234') // 1234
-getIntegerFromString(1234)) // undefined
-getIntegerFromString(12.34) // undefined
-```
-
-## Positive Integer
-
-```ts
-const getPositiveInteger = (value: unknown): number | undefined
-```
-
-```ts
-getPositiveInteger('1') // undefined
-getPositiveInteger(0) // undefined
-getPositiveInteger(-1) // undefined
-getPositiveInteger(1) // 1
-```
-
-## Positive Integer from String
-
-```ts
-const getPositiveInteger = (value: unknown): number | undefined
-```
-
-```ts
-getPositiveInteger('1') // undefined
-getPositiveInteger(1) // 1
-getPositiveInteger(-1) // undefined
-```
-
-## Object (general)
-
-```ts
-const getObject = (value: unknown): object | undefined
-```
-
-```ts
-getObject('foo')) // undefined
-getObject({ foo: 'bar' }) // { foo: "bar" }
-```
+MIT. See [LICENSE](./LICENSE).
