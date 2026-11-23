@@ -4,7 +4,7 @@
 [![license](https://img.shields.io/github/license/horatiuvlad/primitive-parser)](./LICENSE)
 [![coverage](https://img.shields.io/codecov/c/github/horatiuvlad/primitive-parser)](https://app.codecov.io/gh/horatiuvlad/primitive-parser)
 
-**Check that an unknown value is a string, boolean, integer, float or plain object, and get it back with the right TypeScript type.** You can also turn strings into numbers or booleans. Each function returns the value when it matches and `undefined` when it does not, so it never throws.
+**Check that an unknown value is a string, boolean, integer, float or plain object, and get it back with the right TypeScript type.** You can also turn strings into numbers or booleans. Each function returns the value (or, for the `FromString` functions, the converted number or boolean) when it matches and `undefined` when it does not, so it never throws.
 
 It has no dependencies, ships typed, and works in Node.js and in browsers (CommonJS, ES module and UMD builds). The UMD build is 1.5 kB minified and 0.55 kB gzipped (measured on version 1.1.2).
 
@@ -101,9 +101,9 @@ Every function takes `value: unknown` and returns the type shown, or `undefined`
 | `getFloat` | it is a finite number (not `NaN`, not `Infinity`) | `12.34` gives `12.34`; `'12.34'` gives `undefined` |
 | `getFloatFromString` | it is a string that starts with a number | `'12.34'` gives `12.34`; `12.34` gives `undefined` |
 | `getInteger` | it is a finite number with no fraction | `1234` gives `1234`; `12.34` gives `undefined` |
-| `getIntegerFromString` | it is a string that starts with a whole number | `'1234'` gives `1234`; `'12.34'` gives `undefined` |
+| `getIntegerFromString` | it is a string whose leading number is a whole number | `'1234'` gives `1234`; `'12.34'` gives `undefined` |
 | `getPositiveInteger` | it is an integer greater than zero | `1` gives `1`; `0` and `-1` give `undefined` |
-| `getPositiveIntegerFromString` | it is a string that starts with a whole number greater than zero | `'1'` gives `1`; `'-1'` and `'0'` give `undefined` |
+| `getPositiveIntegerFromString` | it is a string whose leading number is a whole number greater than zero | `'1'` gives `1`; `'-1'` and `'0'` give `undefined` |
 | `getObject` | it is a non-null object that is not an array | `{ foo: 'bar' }` gives the same object; `[]` and `null` give `undefined` |
 
 ### Limits to know about
